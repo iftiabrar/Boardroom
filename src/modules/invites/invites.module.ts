@@ -6,9 +6,10 @@ import { InvitesController } from './invites.controller';
 import { Room } from '@/modules/rooms/entities/room.entity';
 import { RoomMember } from '@/modules/rooms/entities/room-member.entity';
 import { User } from '@/modules/user/entities/user.entity';
+import { LobbyRequest } from '@/modules/lobby/entities/lobby-request.entity';
 
 @Module({
-    imports: [TypeOrmModule.forFeature([Invite, Room, RoomMember, User])],
+    imports: [TypeOrmModule.forFeature([Invite, Room, RoomMember, User, LobbyRequest])],
     controllers: [InvitesController],
     providers: [InvitesService],
     exports: [InvitesService],
