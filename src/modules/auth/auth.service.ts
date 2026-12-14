@@ -5,6 +5,7 @@ import { appConfig } from "@/src/config";
 import { UserService } from "../user/user.service";
 import { User } from "../user/entities/user.entity";
 import { AuditService } from "../audit/audit.service";
+import { MailService } from "@/mails/mail.service";
 import { AuthDto, RegisterDto } from "./dto/auth.dto";
 
 @Injectable()
@@ -13,6 +14,7 @@ export class AuthService {
     private readonly userService: UserService,
     private readonly jwt: JwtService,
     private readonly auditService: AuditService,
+    private readonly mailService: MailService,
   ) {}
 
   async register(dto: RegisterDto, ip: string) {
@@ -23,7 +25,9 @@ export class AuthService {
     const user = await this.userService.createUser({ name: dto.name, email: dto.email, password: hash });
     const { password, ...safe } = user;
 
-    // TODO: call this.mailService.sendWelcome(user.email, user.name) once Shams's MailModule is merged into main
+    // Not awaited: the user should not wait for the email. MailService catches its own errors,
+    // so a mail failure is only logged and never breaks registration.
+    void this.mailService.sendWelcome(user.email, user.name);
     await this.auditService.record({
       user_id: user.id,
       action: "CREATE",
