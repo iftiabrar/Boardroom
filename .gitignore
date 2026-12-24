@@ -404,3 +404,4 @@ package-lock.json
 dist
 .webpack
 .serverless/**/*.zip
+Claude outputs/
