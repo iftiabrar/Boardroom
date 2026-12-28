@@ -12,6 +12,7 @@ import {
 import { InvitesService } from './invites.service';
 import { CreateInviteDto } from './dto/create-invite.dto';
 import { UpdateInviteDto } from './dto/update-invite.dto';
+import { JoinInviteDto } from './dto/join-invite.dto';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { Public } from '@/common/decorators/public.decorator';
 import { RoomRoles } from '@/common/decorators/room-roles.decorator';
@@ -81,8 +82,8 @@ export class InvitesController {
     joinByInvite(
         @Param('code') code: string,
         @CurrentUser() user: any,
-        @Body('message') message?: string,
+        @Body() dto: JoinInviteDto,
     ) {
-        return this.invitesService.joinByInvite(code, user.id, message);
+        return this.invitesService.joinByInvite(code, user.id, dto.message);
     }
 }

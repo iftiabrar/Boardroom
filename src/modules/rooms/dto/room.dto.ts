@@ -15,6 +15,9 @@ export class CreateRoomDto {
  
   @ApiPropertyOptional({ default: true }) @IsOptional() @IsBoolean()
   requires_approval?: boolean;
+
+  @ApiPropertyOptional({ default: true }) @IsOptional() @IsBoolean()
+  preview_enabled?: boolean;
 }
  
 export class UpdateRoomDto extends PartialType(CreateRoomDto) {}      

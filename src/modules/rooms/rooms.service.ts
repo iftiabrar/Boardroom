@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
+import { DataSource, In, Repository } from "typeorm";
 import { paginate } from "@/common/helpers/paginate";
 import { Role } from "@/common/enums/role.enum";
 import { RoomRole } from "@/common/enums/room-role.enum";
@@ -57,7 +57,29 @@ export class RoomsService {
       qb.andWhere("room.name ILIKE :s", { s: "%" + q.search + "%" });
     }
 
-    const [items, total] = await qb.getManyAndCount();
+    const [rooms, total] = await qb.getManyAndCount();
+    if (rooms.length === 0) return paginate(rooms, total, q);
+
+    // Two extra queries for the whole page (never one per room): my role, and the member counts
+    const ids = rooms.map((r) => r.id);
+    const myRows = await this.memberRepository.find({
+      where: { room_id: In(ids), user_id: user.id },
+    });
+    const countRows: { room_id: string; member_count: number }[] = await this.memberRepository
+      .createQueryBuilder("m")
+      .select("m.room_id", "room_id")
+      .addSelect("COUNT(*)::int", "member_count")
+      .where("m.room_id IN (:...ids)", { ids })
+      .groupBy("m.room_id")
+      .getRawMany();
+
+    const roleOf = new Map(myRows.map((m) => [m.room_id, m.role]));
+    const countOf = new Map(countRows.map((c) => [c.room_id, c.member_count]));
+    const items = rooms.map((room) => ({
+      ...room,
+      my_role: roleOf.get(room.id),
+      member_count: countOf.get(room.id) ?? 0,
+    }));
     return paginate(items, total, q);
   }
 

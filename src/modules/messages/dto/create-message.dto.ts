@@ -9,6 +9,6 @@ export class CreateMessageDto {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
-  @MaxLength(2000)
+  @MaxLength(1000)
   body!: string;
 }
