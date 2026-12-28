@@ -107,7 +107,23 @@ export class BoardsService {
       });
     }
 
-    const [items, total] = await qb.getManyAndCount();
+    const [boards, total] = await qb.getManyAndCount();
+    if (boards.length === 0) return paginate(boards, total, q);
+
+    // One extra query for the whole page: the number of elements on each board
+    const countRows: { board_id: string; element_count: number }[] = await this.elementRepository
+      .createQueryBuilder("element")
+      .select("element.board_id", "board_id")
+      .addSelect("COUNT(*)::int", "element_count")
+      .where("element.board_id IN (:...ids)", { ids: boards.map((b) => b.id) })
+      .groupBy("element.board_id")
+      .getRawMany();
+
+    const countOf = new Map(countRows.map((c) => [c.board_id, c.element_count]));
+    const items = boards.map((board) => ({
+      ...board,
+      element_count: countOf.get(board.id) ?? 0,
+    }));
 
     return paginate(items, total, q);
   }
@@ -230,6 +246,8 @@ export class BoardsService {
       .createQueryBuilder("element")
       .where("element.board_id = :boardId", { boardId })
       .orderBy("element.z_index", "ASC")
+      // Many elements share a z_index, so the id makes the order (and the pages) stable
+      .addOrderBy("element.id", "ASC")
       .skip((q.page - 1) * q.limit)
       .take(q.limit);
 

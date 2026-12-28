@@ -39,7 +39,7 @@ export class MailService {
         return this.send(to, inviteTemplate(roomName, inviterName, link));
     }
 
-    sendLobbyDecision(to: string, roomName: string, approved: boolean) {
-        return this.send(to, lobbyDecisionTemplate(roomName, approved));
+    sendLobbyDecision(to: string, roomName: string, approved: boolean, role?: string) {
+        return this.send(to, lobbyDecisionTemplate(roomName, approved, role));
     }
 }

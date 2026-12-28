@@ -57,7 +57,8 @@ export class InvitesService {
         });
 
         const saved = await this.inviteRepo.save(invite);
-        const link = `${appConfig.env.FRONTEND_URL}/invites/${saved.token}`;
+        // The frontend page for an invite is /join/[code]
+        const link = `${appConfig.env.FRONTEND_URL}/join/${saved.token}`;
 
         if (dto.email) {
             const inviter = await this.userRepo.findOne({ where: { id: inviterId } });

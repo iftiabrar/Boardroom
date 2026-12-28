@@ -12,13 +12,13 @@ export function inviteTemplate(roomName: string, inviterName: string, link: stri
     };
 }
 
-export function lobbyDecisionTemplate(roomName: string, approved: boolean) {
+export function lobbyDecisionTemplate(roomName: string, approved: boolean, role?: string) {
     return {
         subject: approved
             ? `Approved: Welcome to ${roomName}`
             : `Update on your request to join ${roomName}`,
         html: approved
-            ? `<p>Good news! Your request to join <strong>${roomName}</strong> has been <strong>approved</strong>.</p>`
+            ? `<p>Good news! Your request to join <strong>${roomName}</strong> has been <strong>approved</strong>.</p>${role ? `<p>Your role in the room: <strong>${role}</strong>.</p>` : ''}`
             : `<p>Your request to join <strong>${roomName}</strong> was <strong>declined</strong> by the room owner.</p>`,
     };
 }

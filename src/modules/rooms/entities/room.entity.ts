@@ -14,6 +14,7 @@ export class Room {
   @Column({ length: 500, nullable: true }) description?: string;
   @Column({ default: 10 }) max_members!: number;
   @Column({ default: true }) requires_approval!: boolean;
+  @Column({ default: true }) preview_enabled!: boolean;
  
   @OneToMany(() => RoomMember, (m) => m.room) members!: RoomMember[];
  

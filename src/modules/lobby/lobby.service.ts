@@ -83,11 +83,12 @@ export class LobbyService {
     }
 
     async listPendingRequests(roomId: string) {
-        return this.lobbyRepo.find({
+        const requests = await this.lobbyRepo.find({
             where: { room_id: roomId, status: LobbyStatus.PENDING },
             relations: ['user'],
             order: { created_at: 'ASC' },
         });
+        return requests.map((r) => this.toLobbyView(r));
     }
 
     async getRequestById(roomId: string, requestId: string) {
@@ -96,7 +97,19 @@ export class LobbyService {
             relations: ['user'],
         });
         if (!request) throw new NotFoundException('Lobby request not found');
-        return request;
+        return this.toLobbyView(request);
+    }
+
+    // The owner only needs to see who is asking. The email and the rest of the user stay private.
+    private toLobbyView(request: LobbyRequest) {
+        return {
+            id: request.id,
+            user_id: request.user_id,
+            name: request.user?.name,
+            message: request.message ?? null,
+            status: request.status,
+            created_at: request.created_at,
+        };
     }
 
     async listMyRequests(userId: string) {
@@ -145,6 +158,7 @@ export class LobbyService {
         let approvedRequest: LobbyRequest;
         let lockedRoom: Room;
         let recipientEmail: string | undefined;
+        let finalRole: RoomRole;
 
         try {
             // 1. Lock the Room row with pessimistic_write
@@ -174,7 +188,8 @@ export class LobbyService {
             }
 
             // 4. If linked to an invite, lock the Invite row with pessimistic_write, assert usable & increment uses
-            let assignedRole = dto.role;
+            // Role order: the role the owner sent, then the role of the invite, then viewer
+            let assignedRole: RoomRole | undefined = dto.role;
             if (request.invite_id) {
                 const invite = await queryRunner.manager.findOne(Invite, {
                     where: { id: request.invite_id },
@@ -187,10 +202,7 @@ export class LobbyService {
                 invite.uses += 1;
                 await queryRunner.manager.save(invite);
 
-                let assignedRole: RoomRole | undefined = dto.role;
-                if (!assignedRole) {
-                    assignedRole = invite.role;
-                }
+                assignedRole = assignedRole ?? invite.role;
             }
 
             // 5. Add member if not already in room
@@ -198,7 +210,7 @@ export class LobbyService {
                 where: { room_id: roomId, user_id: request.user_id },
             });
 
-            const finalRole = assignedRole ?? RoomRole.VIEWER;
+            finalRole = assignedRole ?? RoomRole.VIEWER;
             if (!existingMember) {
                 const member = queryRunner.manager.create(RoomMember, {
                     room_id: roomId,
@@ -228,14 +240,14 @@ export class LobbyService {
         }
 
         if (recipientEmail) {
-            await this.mailService.sendLobbyDecision(recipientEmail, lockedRoom.name, true);
+            await this.mailService.sendLobbyDecision(recipientEmail, lockedRoom.name, true, finalRole);
         }
 
         return {
             message: 'Lobby request approved',
             request_id: approvedRequest.id,
             user_id: approvedRequest.user_id,
-            role: dto.role ?? RoomRole.VIEWER,
+            role: finalRole,
         };
     }
 
